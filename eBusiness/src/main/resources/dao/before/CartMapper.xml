@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dao.before.CartMapper">
+    <select id="isCart" parameterType="Cart" resultType="Cart">
+        select * from carttable
+        where busertable_id = #{busertable_id} and goodstable_id = #{goodstable_id}
+    </select>
+    <update id="updateCart" parameterType="Cart">
+        update carttable
+        set shoppingnum = shoppingnum + #{shoppingnum}
+        where busertable_id = #{busertable_id} and goodstable_id = #{goodstable_id}
+    </update>
+    <insert id="insertCart" parameterType="Cart">
+        insert into carttable (busertable_id, goodstable_id, shoppingnum)
+        values (#{busertable_id}, #{goodstable_id}, #{shoppingnum})
+    </insert>
+    <select id="selectCart" resultType="map">
+        select gt.id gid, gt.gname, gt.grprice, gt.gpicture, ct.id cid,
+               ct.shoppingnum, gt.grprice * ct.shoppingnum smallsum
+        from carttable ct, goodstable gt
+        where ct.busertable_id = #{busertable_id} and ct.goodstable_id = gt.id
+        order by ct.id asc
+    </select>
+    <delete id="deleteCart">
+        delete from carttable where id = #{id}
+    </delete>
+    <delete id="clearCart">
+        delete from carttable where busertable_id = #{busertable_id}
+    </delete>
+    <insert id="insertOrder" parameterType="Order" useGeneratedKeys="true" keyProperty="id">
+        insert into orderbasetable (busertable_id, amount, status, orderdate)
+        values (#{busertable_id}, #{amount}, #{status}, now())
+    </insert>
+    <insert id="insertOrderDetail" parameterType="Order">
+        insert into orderdetail (orderbasetable_id, goodstable_id, shoppingnum)
+        select #{id}, goodstable_id, shoppingnum
+        from carttable where busertable_id = #{busertable_id}
+    </insert>
+    <update id="updateStore">
+        update goodstable gt
+        inner join (select goodstable_id, shoppingnum from carttable where busertable_id = #{busertable_id}) ct
+        on gt.id = ct.goodstable_id
+        set gt.gstore = gt.gstore - ct.shoppingnum
+    </update>
+    <update id="pay">
+        update orderbasetable set status = 1 where id = #{id}
+    </update>
+    <update id="updatePWD" parameterType="Buser">
+        update busertable set bpwd = #{bpwd} where id = #{id}
+    </update>
+    <select id="myFocus" resultType="map">
+        select gt.id, gt.gpicture, gt.gname, gt.goprice, gt.grprice
+        from goodstable gt, focustable ft
+        where ft.goodstable_id = gt.id and ft.busertable_id = #{busertable_id}
+        order by ft.id desc
+    </select>
+    <select id="myOrder" resultType="Order">
+        select id, amount, status,
+               date_format(orderdate, '%Y-%m-%d %H:%i:%s') orderdate
+        from orderbasetable
+        where busertable_id = #{busertable_id}
+        order by id desc
+    </select>
+    <select id="orderDetail" resultType="map">
+        select gt.id, gt.gpicture, gt.gname, gt.grprice, ot.shoppingnum
+        from goodstable gt, orderdetail ot
+        where ot.goodstable_id = gt.id and ot.orderbasetable_id = #{orderbasetable_id}
+        order by ot.id asc
+    </select>
+</mapper>

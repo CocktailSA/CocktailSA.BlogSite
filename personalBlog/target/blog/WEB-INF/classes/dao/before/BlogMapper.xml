@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dao.before.BlogMapper">
+    <sql id="postColumns">
+        p.id, p.title, p.summary, p.content, p.category_id, p.tags, p.featured, p.status,
+        p.views, p.create_time, p.update_time, c.name AS category_name, c.slug AS category_slug
+    </sql>
+
+    <select id="selectProfile" resultType="Profile">
+        select * from blog_profile where id = 1
+    </select>
+
+    <select id="selectCategories" resultType="Category">
+        select c.*,
+               (select count(*) from blog_post p where p.category_id = c.id and p.status = 1) AS post_count
+        from blog_category c
+        order by c.sort_order asc, c.id asc
+    </select>
+
+    <select id="selectPosts" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1
+        <if test="keyword != null and keyword != ''">
+            and (p.title like concat('%', #{keyword}, '%')
+                or p.summary like concat('%', #{keyword}, '%')
+                or p.content like concat('%', #{keyword}, '%')
+                or p.tags like concat('%', #{keyword}, '%'))
+        </if>
+        <if test="categoryId != null">
+            and p.category_id = #{categoryId}
+        </if>
+        order by p.create_time desc, p.id desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countPosts" resultType="int">
+        select count(*)
+        from blog_post p
+        where p.status = 1
+        <if test="keyword != null and keyword != ''">
+            and (p.title like concat('%', #{keyword}, '%')
+                or p.summary like concat('%', #{keyword}, '%')
+                or p.content like concat('%', #{keyword}, '%')
+                or p.tags like concat('%', #{keyword}, '%'))
+        </if>
+        <if test="categoryId != null">
+            and p.category_id = #{categoryId}
+        </if>
+    </select>
+
+    <select id="selectFeatured" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1 and p.featured = 1
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectLatest" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectPostById" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.id = #{id} and p.status = 1
+    </select>
+
+    <update id="incrementViews">
+        update blog_post set views = views + 1 where id = #{id}
+    </update>
+
+    <select id="selectPrevPost" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1 and p.id &lt; #{id}
+        order by p.id desc
+        limit 1
+    </select>
+
+    <select id="selectNextPost" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1 and p.id &gt; #{id}
+        order by p.id asc
+        limit 1
+    </select>
+
+    <select id="selectRelated" resultType="Post">
+        select <include refid="postColumns"/>
+        from blog_post p
+        left join blog_category c on p.category_id = c.id
+        where p.status = 1 and p.category_id = #{categoryId} and p.id != #{excludeId}
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectStats" resultType="map">
+        select
+            (select count(*) from blog_post where status = 1) AS post_count,
+            (select count(*) from blog_message where status = 1) AS message_count,
+            (select coalesce(sum(views), 0) from blog_post where status = 1) AS view_count
+    </select>
+
+    <select id="selectMessages" resultType="Message">
+        select * from blog_message
+        where status = 1
+        order by create_time desc, id desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countMessages" resultType="int">
+        select count(*) from blog_message where status = 1
+    </select>
+
+    <select id="selectRecentMessages" resultType="Message">
+        select * from blog_message
+        where status = 1
+        order by create_time desc, id desc
+        limit #{limit}
+    </select>
+
+    <insert id="insertMessage" parameterType="Message">
+        insert into blog_message (nickname, email, website, content, status, create_time)
+        values (#{nickname}, #{email}, #{website}, #{content}, #{status}, now())
+    </insert>
+
+    <select id="selectMood" resultType="Mood">
+        select * from blog_mood where id = 1
+    </select>
+
+    <insert id="upsertMood" parameterType="Mood">
+        insert into blog_mood (id, mood, label, intensity, shape, speed, line_weight,
+                               fill_mode, aux, accent_count, source_count, engine, update_time)
+        values (1, #{mood}, #{label}, #{intensity}, #{shape}, #{speed}, #{lineWeight},
+                #{fillMode}, #{aux}, #{accentCount}, #{sourceCount}, #{engine}, now())
+        on duplicate key update
+            mood = values(mood),
+            label = values(label),
+            intensity = values(intensity),
+            shape = values(shape),
+            speed = values(speed),
+            line_weight = values(line_weight),
+            fill_mode = values(fill_mode),
+            aux = values(aux),
+            accent_count = values(accent_count),
+            source_count = values(source_count),
+            engine = values(engine),
+            update_time = now()
+    </insert>
+
+    <select id="selectOrbitMessages" resultType="Message">
+        select id, nickname, content, reply, status, create_time, reply_time
+        from blog_message
+        where status = 1
+        order by create_time desc, id desc
+    </select>
+
+    <select id="selectMoodMessages" resultType="Message">
+        select nickname, content, create_time
+        from blog_message
+        where status = 1
+        order by create_time desc, id desc
+        limit #{limit}
+    </select>
+</mapper>

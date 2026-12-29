@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220" viewBox="0 0 300 220">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f48fb1"/>
+      <stop offset="1" stop-color="#880e4f"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="220" rx="12" fill="url(#g6)"/>
+  <circle cx="238" cy="52" r="42" fill="rgba(255,255,255,0.18)"/>
+  <rect x="40" y="70" width="70" height="120" rx="34" fill="rgba(255,255,255,0.24)"/>
+  <text x="170" y="112" text-anchor="middle" font-size="26" fill="#ffffff" font-family="Microsoft YaHei, PingFang SC, sans-serif">化妆品1</text>
+  <text x="170" y="142" text-anchor="middle" font-size="13" fill="rgba(255,255,255,0.9)" font-family="Arial, sans-serif">ROSE SELECT</text>
+</svg>

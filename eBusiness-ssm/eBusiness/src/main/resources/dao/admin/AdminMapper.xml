@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dao.admin.AdminMapper">
+    <select id="login" parameterType="AdminUser" resultType="AdminUser">
+        select * from ausertable where aname = #{aname} and apwd = #{apwd}
+    </select>
+    <select id="selectAllOrder" resultType="int">
+        select count(*) from orderbasetable
+    </select>
+    <select id="selectOrderByPage" resultType="map">
+        select obt.id, bt.bemail, obt.amount, obt.status,
+               date_format(obt.orderdate, '%Y-%m-%d %H:%i:%s') orderdate
+        from orderbasetable obt, busertable bt
+        where obt.busertable_id = bt.id
+        order by obt.id desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <select id="selectOrderByMonth" resultType="map">
+        select date_format(orderdate, '%Y-%m') months, sum(amount) totalamount
+        from orderbasetable
+        where status = 1 and orderdate &gt; date_sub(curdate(), interval 1 year)
+        group by months
+        order by months
+    </select>
+    <select id="selectOrderByType" resultType="map">
+        select sum(gt.grprice * od.shoppingnum) totalamount, gy.typename name
+        from orderbasetable ob, orderdetail od, goodstable gt, goodstype gy
+        where ob.status = 1
+          and ob.orderdate &gt; date_sub(curdate(), interval 1 year)
+          and od.orderbasetable_id = ob.id
+          and gt.id = od.goodstable_id
+          and gt.goodstype_id = gy.id
+        group by gy.typename
+        order by totalamount desc
+    </select>
+</mapper>
